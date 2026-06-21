@@ -84,7 +84,7 @@
 - Mentions `apscheduler` for cache → false, cache is `TTLCache` in memory
 - Install command `python main.py` → `python -m uvicorn main:app` works better
 
-### B6 — `requirements.txt` has 3 unused dependencies — OPEN
+### B6 — `requirements.txt` has 3 unused dependencies — ✅ RESOLVED (commit `0af3384`)
 - `httpx`, `apscheduler`, `python-dotenv` — installed but never imported.
 
 ### B7 — No `.gitignore` — ✅ RESOLVED (commit `2763f9a`)
@@ -125,7 +125,7 @@
   - [ ] commit `docs: mark Fase 2 complete in SESSION_STATE.md`
 - [ ] **Fase 3 — Estabilización** (5 single-file commits)
   - [ ] B5: README alignment
-  - [ ] B6: requirements.txt cleanup
+  - [x] B6: requirements.txt cleanup
   - [ ] B2: `__aexit__` protection
   - [ ] B3: User-Agent completion
   - [ ] B4: `JobOffer` dead code removal
