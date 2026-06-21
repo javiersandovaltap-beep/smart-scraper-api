@@ -1,11 +1,29 @@
 import uvicorn
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from scrapers.quotes_scraper import QuotesScraper
 from scrapers.price_scraper import PriceScraper
 from models import APIResponse
 from cache import cache
 from datetime import datetime
+
+
+class Utf8CharsetMiddleware(BaseHTTPMiddleware):
+    """Ensure all JSON responses include charset=utf-8 in Content-Type.
+
+    Without this, PowerShell 5.1's Invoke-WebRequest (and other legacy
+    .NET HttpWebResponse clients) decode JSON bodies as ISO-8859-1,
+    producing mojibake for non-ASCII characters (e.g., 'é' shown as 'Ã©').
+    """
+
+    async def dispatch(self, request, call_next):
+        response = await call_next(request)
+        ct = response.headers.get("content-type", "")
+        if ct.startswith("application/json") and "charset" not in ct:
+            response.headers["content-type"] = "application/json; charset=utf-8"
+        return response
+
 
 app = FastAPI(
     title="Smart Scraper API",
@@ -19,6 +37,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+app.add_middleware(Utf8CharsetMiddleware)
 
 
 @app.get("/", tags=["Info"])
