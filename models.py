@@ -9,14 +9,6 @@ class Quote(BaseModel):
     tags: List[str] = Field(default_factory=list)
 
 
-class JobOffer(BaseModel):
-    title: str
-    company: str
-    location: str
-    url: Optional[str] = None
-    salary: Optional[str] = None
-
-
 class PriceResult(BaseModel):
     url: str
     title: Optional[str] = None
