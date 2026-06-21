@@ -36,3 +36,5 @@ htmlcov/
 
 # Claude Code session state
 .claude/
+# One-off apply scripts
+apply-*.ps1
