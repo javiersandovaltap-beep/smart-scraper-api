@@ -74,7 +74,7 @@
 - Missing: `(KHTML, like Gecko) Chrome/... Safari/537.36`
 - Impact: Anti-bot sites may reject → `price: null`.
 
-### B4 — `JobOffer` class in `models.py` is dead code — OPEN
+### B4 — `JobOffer` class in `models.py` is dead code — ✅ RESOLVED (commit `9c92f34`)
 - Defined but never imported or used anywhere.
 
 ### B5 — README drift (4 lies + 1 wrong command) — OPEN
