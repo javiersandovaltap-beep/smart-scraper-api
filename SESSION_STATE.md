@@ -3,7 +3,7 @@
 > Single source of truth for project state. Any new Claude Code session MUST read this file first.
 
 **Last updated:** 2026-06-21
-**Phase:** 3 (EstabilizaciÃ³n) â€” B4 âœ“, B6 âœ“, B3/B2/B5 pending
+**Phase:** 3 (EstabilizaciÃ³n) â€” B4 âœ“, B6 âœ“, B3 âœ“, B2/B5 pending
 
 ---
 
@@ -79,10 +79,9 @@
 - If `self._browser.close()` raises, `self._playwright.stop()` is skipped â†’ orphan playwright processes.
 - Fix: wrap each cleanup step in try/except.
 
-### B3 â€” User-Agent truncated in `base_scraper.py` â€” OPEN
-- Current: `"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"`
-- Missing: `(KHTML, like Gecko) Chrome/... Safari/537.36`
-- Impact: Anti-bot sites may reject â†’ `price: null`.
+### B3 â€” User-Agent truncated in `base_scraper.py` â€” âœ… RESOLVED (commit `023153c`)
+- **Fixed:** Replaced truncated UA with full Chrome 130 UA string in `scrapers/base_scraper.py` line 31.
+- **Impact:** Anti-bot sites should no longer reject the request due to bot-like UA.
 
 ### B4 â€” `JobOffer` class in `models.py` is dead code â€” âœ… RESOLVED (commit `9c92f34`)
 - Removed the class. No imports or usages anywhere.
@@ -137,7 +136,7 @@
 - [ ] **Fase 3 â€” EstabilizaciÃ³n** (5 single-file commits)
   - [x] B4: `JobOffer` dead code removal (commits `9c92f34`, `5a3f0fe`)
   - [x] B6: requirements.txt cleanup (commits `0af3384`, `a67fa72`)
-  - [ ] B3: User-Agent completion
+  - [x] B3: User-Agent completion
   - [ ] B2: `__aexit__` protection
   - [ ] B5: README alignment
 - [ ] **Fase 4 â€” Hardening opcional** (tests, `/cache/clear`, etc.)
