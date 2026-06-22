@@ -3,7 +3,7 @@
 > Single source of truth for project state. Any new Claude Code session MUST read this file first.
 
 **Last updated:** 2026-06-21
-**Phase:** 3 (EstabilizaciÃ³n) â€” B4 âœ“, B6 âœ“, B3 âœ“, B2/B5 pending
+**Phase:** 3 (Estabilizacion) -- B4 [OK], B6 [OK], B3 [OK], B2/B5 pending
 
 ---
 
@@ -16,7 +16,7 @@
 - **Working dir:** `C:\Users\Generation\Desktop\proyecto2_scraper_api`
 - **Server command:** `python -m uvicorn main:app --host 0.0.0.0 --port 8000`
   - Note: `uvicorn` is NOT in PATH. Must use `python -m uvicorn`.
-- **Console code page:** 65001 (UTF-8) â€” confirmed via `chcp`
+- **Console code page:** 65001 (UTF-8) -- confirmed via `chcp`
 
 ## Model routing (Claude Code via free-claude-code-live proxy @ port 8083)
 
@@ -29,7 +29,7 @@
 
 **Launch scripts:**
 - Proxy: `start-freecc-proxy.ps1` (port 8083)
-- Project session: `start-freecc-project-experimental.ps1 -ProjectPath <path>` â€” boots `claude --model opus` (Minimax M2.7)
+- Project session: `start-freecc-project-experimental.ps1 -ProjectPath <path>` -- boots `claude --model opus` (Minimax M2.7)
 
 ## Endpoints (current, validated)
 
@@ -63,47 +63,60 @@
 ### In Fase 3 commits `0af3384`, `a67fa72` (B6)
 - `requirements.txt`: removed `httpx`, `apscheduler`, `python-dotenv` (installed but never imported).
 
-### In Fase 2 revision (this commit batch)
-- `CLAUDE.md`: corrected "Environment hard rules" to reflect that Claude Code uses Git Bash, not PowerShell. Added new section "Dependency removal â€” special rule" with 3 checks before removing any dep. Added lessons learned #7 and #8.
-- `.gitignore`: added `.claude/` to ignore Claude Code session state directory.
+### In Fase 3 commits `023153c`, `56765fc` (B3)
+- `scrapers/base_scraper.py`: replaced truncated User-Agent with full Chrome 130 UA string.
 
-## Bugs known â€” status
+### In Fase 2 revision commits `e14af1a`, `972f478`, `99d71d0`, `43c2fec`
+- `CLAUDE.md`: corrected "Environment hard rules" for Git Bash reality. Added "Dependency removal -- special rule". Added lessons learned #7 and #8.
+- `.gitignore`: added `.claude/` and `apply-*.ps1` patterns.
 
-### B1 â€” Mojibake "AndrÃƒÂ© Gide" â€” âœ… RESOLVED (commit `7752b6d`)
+### In encoding repair commit (this commit)
+- `SESSION_STATE.md`: re-rewritten in ASCII-only UTF-8 to repair mojibake corruption introduced by Claude Code during B3 update. Em-dashes replaced with `--`, checkmarks replaced with `[OK]`.
+
+## Bugs known -- status
+
+### B1 -- Mojibake "AndrÃƒÂ© Gide" in /scrape/quotes -- [OK] RESOLVED (commit `7752b6d`)
 - **Root cause (confirmed with forensic evidence):** PowerShell 5.1's `Invoke-WebRequest` decodes HTTP bodies as ISO-8859-1 when `Content-Type` header lacks `charset`. FastAPI default was `application/json` without charset.
-- **Evidence:** Bytes `C3 A9` (UTF-8 for `Ã©`) decoded as UTF-8 â†’ `AndrÃ© Gide`; same bytes decoded as ISO-8859-1 â†’ `AndrÃƒÂ© Gide`. `curl.exe` showed correct output; `Invoke-WebRequest` showed mojibake. Confirmed 100% client-side bug.
+- **Evidence:** Bytes `C3 A9` (UTF-8 for `e` with accent) decoded as UTF-8 -> `AndrÃ© Gide`; same bytes decoded as ISO-8859-1 -> `AndrÃƒÂ© Gide`. `curl.exe` showed correct output; `Invoke-WebRequest` showed mojibake. Confirmed 100% client-side bug.
 - **Fix:** `Utf8CharsetMiddleware` in `main.py` adds `charset=utf-8` to all JSON responses.
 - **Validated:** 3-layer check passed (py_compile + import + endpoint tests, no regression).
 
-### B2 â€” `base_scraper.py:__aexit__` not protected against cleanup failures â€” OPEN
-- If `self._browser.close()` raises, `self._playwright.stop()` is skipped â†’ orphan playwright processes.
+### B2 -- `base_scraper.py:__aexit__` not protected against cleanup failures -- OPEN
+- If `self._browser.close()` raises, `self._playwright.stop()` is skipped -> orphan playwright processes.
 - Fix: wrap each cleanup step in try/except.
 
-### B3 â€” User-Agent truncated in `base_scraper.py` â€” âœ… RESOLVED (commit `023153c`)
-- **Fixed:** Replaced truncated UA with full Chrome 130 UA string in `scrapers/base_scraper.py` line 31.
+### B3 -- User-Agent truncated in `base_scraper.py` -- [OK] RESOLVED (commit `023153c`)
+- **Fixed:** Replaced truncated UA `"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"` with full Chrome 130 UA `"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"`.
 - **Impact:** Anti-bot sites should no longer reject the request due to bot-like UA.
+- **Note:** Functional impact (better scraping success on e-commerce sites) cannot be validated without real e-commerce URLs.
 
-### B4 â€” `JobOffer` class in `models.py` is dead code â€” âœ… RESOLVED (commit `9c92f34`)
+### B4 -- `JobOffer` class in `models.py` is dead code -- [OK] RESOLVED (commit `9c92f34`)
 - Removed the class. No imports or usages anywhere.
 
-### B5 â€” README drift (4 lies + 1 wrong command) â€” OPEN
-- Mentions `/scrape/jobs` endpoint â†’ does not exist
-- Mentions `jobs_scraper.py` file â†’ does not exist
-- Mentions `config.py` â†’ does not exist
-- Mentions `apscheduler` for cache â†’ false, cache is `TTLCache` in memory
-- Install command `python main.py` â†’ `python -m uvicorn main:app` works better
+### B5 -- README drift (4 lies + 1 wrong command) -- OPEN
+- Mentions `/scrape/jobs` endpoint -> does not exist
+- Mentions `jobs_scraper.py` file -> does not exist
+- Mentions `config.py` -> does not exist
+- Mentions `apscheduler` for cache -> false, cache is `TTLCache` in memory
+- Install command `python main.py` -> `python -m uvicorn main:app` works better
 
-### B6 â€” `requirements.txt` has 3 unused dependencies â€” âœ… RESOLVED (commit `0af3384`)
+### B6 -- `requirements.txt` has 3 unused dependencies -- [OK] RESOLVED (commit `0af3384`)
 - Removed `httpx`, `apscheduler`, `python-dotenv` (never imported).
 - `requirements.txt` now has 5 deps: fastapi, uvicorn[standard], playwright, beautifulsoup4, pydantic.
 
-### B7 â€” No `.gitignore` â€” âœ… RESOLVED (commit `2763f9a`)
-- Updated in Fase 2 revision to also ignore `.claude/` (Claude Code session state).
+### B7 -- No `.gitignore` -- [OK] RESOLVED (commit `2763f9a`)
+- Updated in Fase 2 revision to also ignore `.claude/` (Claude Code session state) and `apply-*.ps1` (one-off scripts).
 
-### B8 â€” No `/cache/clear` endpoint â€” OPEN (Fase 4 candidate)
+### B8 -- No `/cache/clear` endpoint -- OPEN (Fase 4 candidate)
 - `TTLCache.clear()` exists but cannot be invoked via HTTP.
 
-## Workflow discipline rules (formalized in CLAUDE.md + AGENTS.md â€” Fase 2)
+### B9 -- SESSION_STATE.md mojibake corruption -- [OK] RESOLVED (this commit)
+- **Root cause:** Claude Code corrupted UTF-8 encoding while updating SESSION_STATE.md during B3 commit `56765fc`. Em-dashes (`--`) became curly quotes, accented chars became double-encoded UTF-8.
+- **Evidence:** 26 byte-level mojibake patterns found via PowerShell byte scan (offsets 175, 187, 198, ... 9666).
+- **Fix:** Rewrote SESSION_STATE.md in ASCII-only UTF-8 (em-dash -> `--`, checkmark -> `[OK]`).
+- **Lesson:** Restrict project docs to ASCII when Claude Code will edit them, OR verify byte-level encoding after every Claude Code edit.
+
+## Workflow discipline rules (formalized in CLAUDE.md + AGENTS.md -- Fase 2)
 
 1. **Evidence before hypothesis:** Before proposing a fix, indicate which command will verify the hypothesis. If a hypothesis fails 2 times, it is FORBIDDEN to propose it again without new evidence.
 2. **Two-shell reality:** User's terminal is PowerShell 5.1. Claude Code's Bash tool is Git Bash. Use bash natively for `cat`/`grep`/`sed`; wrap in `powershell -Command` only for Windows cmdlets. Use `taskkill //PID` not `kill`.
@@ -112,8 +125,9 @@
 5. **One change per commit:** Never combine unrelated fixes in a single commit.
 6. **Dependency removal needs 3 checks:** Before removing any dep from `requirements.txt`, verify it is NOT (a) a CLI tool invoked via `python -m <pkg>`, (b) a transitive dep needed at runtime, (c) a plugin/loader. `Select-String 'import <pkg>'` is NOT sufficient.
 7. **Update this file after every commit:** State changes must be reflected here before the session ends.
+8. **Claude Code can corrupt UTF-8 in markdown files:** After any Claude Code edit to .md files containing non-ASCII chars (em-dashes, accents, emojis), run a byte-level mojibake scan. Prefer ASCII-only content in SESSION_STATE.md and CLAUDE.md.
 
-## Model delegation protocol (formalized in CLAUDE.md + AGENTS.md â€” Fase 2)
+## Model delegation protocol (formalized in CLAUDE.md + AGENTS.md -- Fase 2)
 
 | Task type                                                | Model    | How to invoke                  |
 |----------------------------------------------------------|----------|--------------------------------|
@@ -124,30 +138,34 @@
 
 ## Phase progress
 
-- [x] **Fase 0 â€” Recovery + git init** (commits `1b973e6`, `2763f9a`)
-- [x] **Fase 1 â€” Confirm mojibake root cause + fix** (commits `7752b6d`, `18b877c`)
+- [x] **Fase 0 -- Recovery + git init** (commits `1b973e6`, `2763f9a`)
+- [x] **Fase 1 -- Confirm mojibake root cause + fix** (commits `7752b6d`, `18b877c`)
   - [x] 4 diagnostic tests run, hypothesis confirmed at 100%
   - [x] `Utf8CharsetMiddleware` added to `main.py`
   - [x] 3-layer validation passed
-- [x] **Fase 2 â€” Workflow discipline** (commits `f939322`, `158c149`, `97d73b5`)
+- [x] **Fase 2 -- Workflow discipline** (commits `f939322`, `158c149`, `97d73b5`)
   - [x] `CLAUDE.md` rewritten
   - [x] `AGENTS.md` rewritten
   - [x] Fase 2 revision: CLAUDE.md corrected for Git Bash reality + new lessons learned #7, #8
-- [ ] **Fase 3 â€” EstabilizaciÃ³n** (5 single-file commits)
+- [ ] **Fase 3 -- Estabilizacion** (5 single-file commits)
   - [x] B4: `JobOffer` dead code removal (commits `9c92f34`, `5a3f0fe`)
   - [x] B6: requirements.txt cleanup (commits `0af3384`, `a67fa72`)
-  - [x] B3: User-Agent completion
+  - [x] B3: User-Agent completion (commits `023153c`, `56765fc`)
+  - [x] B9: SESSION_STATE.md mojibake repair (this commit)
   - [ ] B2: `__aexit__` protection
   - [ ] B5: README alignment
-- [ ] **Fase 4 â€” Hardening opcional** (tests, `/cache/clear`, etc.)
+- [ ] **Fase 4 -- Hardening opcional** (tests, `/cache/clear`, etc.)
 
 ## Lessons learned (do NOT repeat)
 
 1. BS4 ignores `from_encoding` when given Unicode markup (it warns and discards the param). Do NOT try this again.
-2. `Invoke-WebRequest` on PS 5.1 decodes bodies as ISO-8859-1 if `Content-Type` lacks `charset`. Use `curl.exe` for endpoint validation. **(B1 root cause â€” confirmed with byte-level forensic evidence.)**
+2. `Invoke-WebRequest` on PS 5.1 decodes bodies as ISO-8859-1 if `Content-Type` lacks `charset`. Use `curl.exe` for endpoint validation. **(B1 root cause -- confirmed with byte-level forensic evidence.)**
 3. `uvicorn` is NOT in PATH on this machine. Always use `python -m uvicorn`.
 4. In-memory cache (`TTLCache`) only clears on process restart or via `cache.clear()` from Python. No HTTP endpoint yet.
-5. Do NOT propose encoding fixes in `quotes_scraper.py` â€” B1 was a client bug, not a server bug. The scraper code was always correct.
+5. Do NOT propose encoding fixes in `quotes_scraper.py` -- B1 was a client bug, not a server bug. The scraper code was always correct.
 6. Before proposing any fix, run a diagnostic that produces byte-level evidence. Hypothesis without evidence = guaranteed loop.
-7. `Select-String 'import <pkg>'` is NOT sufficient to declare a dependency unused. `uvicorn` is invoked as `python -m uvicorn`, not imported. Check 3 conditions in CLAUDE.md "Dependency removal" section before removing any dep. **(Caught during B6 review â€” `uvicorn` was almost removed by mistake.)**
+7. `Select-String 'import <pkg>'` is NOT sufficient to declare a dependency unused. `uvicorn` is invoked as `python -m uvicorn`, not imported. Check 3 conditions in CLAUDE.md "Dependency removal" section before removing any dep. **(Caught during B6 review -- `uvicorn` was almost removed by mistake.)**
 8. Claude Code's Bash tool uses Git Bash, not PowerShell. Use `cat`/`grep`/`sed` natively. Use `taskkill //PID <pid> //F` for Windows processes, not `kill <pid>`.
+9. Before executing `Add-Content` on a file, verify with `Select-String` whether the content already exists. Avoids silent duplicates that confuse git diff later. **(Caught when `.gitignore` got a duplicated `apply-*.ps1` entry.)**
+10. Claude Code can corrupt UTF-8 encoding when editing .md files containing non-ASCII chars (em-dashes `--`, accents, emojis `OK`). After ANY Claude Code edit to a .md file, run a byte-level mojibake scan. Prefer ASCII-only content in project docs that Claude Code will edit. **(B9 root cause -- SESSION_STATE.md was corrupted during B3 update.)**
+11. Claude Code's verbal reports of command outputs may be summaries or reconstructions, not real bytes. For regression validation (especially encoding), always ask the user to provide raw output from `curl.exe -o file` + `Get-Content -Encoding UTF8`. **(Caught during B3 review -- /quotes output was reported with duplicate entries that were not in the real response.)**
