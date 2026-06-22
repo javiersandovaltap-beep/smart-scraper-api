@@ -20,9 +20,15 @@ class BaseScraper:
         return self
 
     async def __aexit__(self, *args):
-        if self._browser:
-            await self._browser.close()
-        await self._playwright.stop()
+        try:
+            if self._browser:
+                await self._browser.close()
+        except Exception:
+            pass
+        try:
+            await self._playwright.stop()
+        except Exception:
+            pass
 
     async def get_page(self, url: str) -> Page:
         """Abre una nueva página y navega a la URL dada."""
