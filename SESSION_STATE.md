@@ -3,7 +3,7 @@
 > Single source of truth for project state. Any new Claude Code session MUST read this file first.
 
 **Last updated:** 2026-06-21
-**Phase:** 3 (Estabilizacion) -- B4 [OK], B6 [OK], B3 [OK], B2/B5 pending
+**Phase:** 3 (Estabilizacion) -- B4 [OK], B6 [OK], B3 [OK], B2 [OK], B5 pending
 
 ---
 
@@ -81,9 +81,9 @@
 - **Fix:** `Utf8CharsetMiddleware` in `main.py` adds `charset=utf-8` to all JSON responses.
 - **Validated:** 3-layer check passed (py_compile + import + endpoint tests, no regression).
 
-### B2 -- `base_scraper.py:__aexit__` not protected against cleanup failures -- OPEN
-- If `self._browser.close()` raises, `self._playwright.stop()` is skipped -> orphan playwright processes.
-- Fix: wrap each cleanup step in try/except.
+### B2 -- `base_scraper.py:__aexit__` not protected against cleanup failures -- [OK] RESOLVED (commit afd43e9)
+- **Fixed:** Wrapped each cleanup step in try/except in `scrapers/base_scraper.py` lines 22-25
+- **Impact:** Prevents orphan playwright processes if `_browser.close()` raises.
 
 ### B3 -- User-Agent truncated in `base_scraper.py` -- [OK] RESOLVED (commit `023153c`)
 - **Fixed:** Replaced truncated UA `"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"` with full Chrome 130 UA `"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"`.
@@ -152,7 +152,7 @@
   - [x] B6: requirements.txt cleanup (commits `0af3384`, `a67fa72`)
   - [x] B3: User-Agent completion (commits `023153c`, `56765fc`)
   - [x] B9: SESSION_STATE.md mojibake repair (this commit)
-  - [ ] B2: `__aexit__` protection
+  - [x] B2: `__aexit__` protection (commit afd43e9)
   - [ ] B5: README alignment
 - [ ] **Fase 4 -- Hardening opcional** (tests, `/cache/clear`, etc.)
 
