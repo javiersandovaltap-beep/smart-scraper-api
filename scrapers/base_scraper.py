@@ -28,7 +28,7 @@ class BaseScraper:
         """Abre una nueva página y navega a la URL dada."""
         page = await self._browser.new_page()
         await page.set_extra_http_headers({
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
         })
         await page.goto(url, wait_until="domcontentloaded", timeout=self.timeout)
         return page
