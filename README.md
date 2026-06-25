@@ -1,54 +1,79 @@
-# 🔍 Smart Scraper API
+# Smart Scraper API
 
-> API REST que expone datos scrapeados en tiempo real. Clientes consumen endpoints JSON sin saber cómo funciona el scraping.
+> API REST que expone datos extraÃ­dos vÃ­a scraping en tiempo real. Los clientes consumen endpoints JSON sin conocer cÃ³mo funciona el scraping internamente.
 
-## 🎯 Casos de Uso Reales
-- Monitor de precios de productos (retail, e-commerce)
-- Extracción de ofertas laborales de portales de empleo
-- Consolidación de datos de múltiples fuentes web
+## Casos de uso
+
+- Monitoreo de precios de productos (retail, e-commerce)
+- ConsolidaciÃ³n de datos desde mÃºltiples fuentes web
 - Feed de noticias o contenido personalizado
 
-## ⚙️ Stack
-- `FastAPI` — API REST de alto rendimiento con documentación automática
-- `Playwright` — scraping de sitios dinámicos con JavaScript
-- `BeautifulSoup4` — parsing de HTML estático
-- `pydantic` — validación de datos y schemas
-- `uvicorn` — servidor ASGI de producción
-- `apscheduler` — caché de resultados con actualización periódica
+## Stack tÃ©cnico
 
-## 🚀 Instalación
+- `FastAPI` â€” API REST de alto rendimiento con documentaciÃ³n automÃ¡tica
+- `Playwright` â€” scraping de sitios dinÃ¡micos con JavaScript
+- `BeautifulSoup4` â€” parsing de HTML estÃ¡tico
+- `pydantic` â€” validaciÃ³n de datos y esquemas
+- `uvicorn` â€” servidor ASGI de producciÃ³n
+- `TTLCache` en memoria â€” cachÃ© simple con expiraciÃ³n por proceso
+
+## InstalaciÃ³n
+
 ```bash
-git clone https://github.com/tu-usuario/smart-scraper-api
+git clone <repo-url>
 cd smart-scraper-api
 pip install -r requirements.txt
 playwright install chromium
-python main.py
 ```
 
-## 📡 Endpoints
-| Método | Ruta | Descripción |
+## EjecuciÃ³n
+
+```bash
+python -m uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+Nota: `uvicorn` no estÃ¡ en PATH en algunos entornos. Si el comando `uvicorn` directo falla, usar `python -m uvicorn main:app` como se muestra arriba.
+
+## Endpoints
+
+| MÃ©todo | Ruta | DescripciÃ³n |
 |--------|------|-------------|
-| GET | `/` | Info de la API |
-| GET | `/scrape/quotes` | Citas de ejemplo (sitio demo) |
-| GET | `/scrape/jobs?keyword={q}` | Ofertas laborales |
-| GET | `/scrape/prices?url={url}` | Precios de producto |
-| GET | `/health` | Estado del servicio |
+| GET    | `/` | InformaciÃ³n de la API |
+| GET    | `/scrape/quotes?pages=N` | Citas de ejemplo de quotes.toscrape.com (1 â‰¤ N â‰¤ 5) |
+| GET    | `/scrape/prices?url=...` | ExtracciÃ³n de tÃ­tulo y precio desde cualquier URL |
+| GET    | `/health` | Estado del servicio |
 
-## 📖 Documentación Interactiva
-Una vez corriendo, visita: `http://localhost:8000/docs`
+## DocumentaciÃ³n interactiva
 
-## 📂 Estructura
+Una vez en ejecuciÃ³n, visita: `http://localhost:8000/docs`
+
+## Estructura del proyecto
+
 ```
 smart_scraper_api/
-├── main.py              # FastAPI app y endpoints
-├── scrapers/
-│   ├── __init__.py
-│   ├── base_scraper.py  # Clase base con Playwright
-│   ├── quotes_scraper.py
-│   ├── jobs_scraper.py
-│   └── price_scraper.py
-├── models.py            # Schemas Pydantic
-├── cache.py             # Caché en memoria con TTL
-├── config.py
-└── requirements.txt
+â”œâ”€â”€ main.py              # App FastAPI y endpoints
+â”œâ”€â”€ scrapers/
+â”‚   â”œâ”€â”€ __init__.py
+â”‚   â”œâ”€â”€ base_scraper.py  # Clase base con Playwright
+â”‚   â”œâ”€â”€ quotes_scraper.py
+â”‚   â””â”€â”€ price_scraper.py
+â”œâ”€â”€ models.py            # Esquemas Pydantic
+â”œâ”€â”€ cache.py             # CachÃ© en memoria con TTL
+â”œâ”€â”€ requirements.txt
+â”œâ”€â”€ AGENTS.md            # Reglas operativas para agentes IA
+â”œâ”€â”€ CLAUDE.md            # Reglas de trabajo para Claude Code
+â”œâ”€â”€ SESSION_STATE.md     # Estado actual del proyecto
+â””â”€â”€ README.md
 ```
+
+## Notas operativas
+
+- La cachÃ© es en memoria por proceso; reiniciar el servidor la limpia.
+- El endpoint `/scrape/prices` devuelve `null` para `price` y `currency` cuando la pÃ¡gina objetivo no expone selectores de precio que el scraper reconozca.
+- El User-Agent se configurÃ³ con un string completo de Chrome 130 en `scrapers/base_scraper.py` para reducir rechazos de sitios anti-bot.
+- TTL de cachÃ© para `/scrape/quotes`: 600 segundos (10 minutos).
+- TTL de cachÃ© para `/scrape/prices`: 300 segundos (5 minutos).
+
+## Estado del proyecto
+
+Ver `SESSION_STATE.md` para el estado detallado: bugs conocidos, decisiones tÃ©cnicas, lecciones aprendidas y progreso por fases.
