@@ -20,7 +20,7 @@
 ## InstalaciÃ³n
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/javiersandovaltap-beep/smart-scraper-api
 cd smart-scraper-api
 pip install -r requirements.txt
 playwright install chromium
