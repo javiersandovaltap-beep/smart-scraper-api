@@ -134,13 +134,10 @@
 - [x] **Phase 0 -- Recovery and git init**
 - [x] **Phase 1 -- Encoding root cause confirmed and fixed (B1)**
 - [x] **Phase 2 -- Workflow discipline formalized in `CLAUDE.md`/`AGENTS.md`**
-- [x] **Phase 3 -- Stabilization** (dead code, dependency cleanup, User-Agent fix, cleanup
-      hardening, README alignment -- all committed individually)
+- [x] **Phase 3 -- Stabilization** (dead code, dependency cleanup, User-Agent fix, cleanup hardening, README alignment -- all committed individually)
 - [x] **Baseline tagged as stable release** (`v1.0-baseline`)
-- [ ] **Phase 4 -- Hardening and roadmap items.** See `ROADMAP.md` for the prioritized,
-      explicitly scoped list (tests, `/cache/clear`, persistence, logging, etc.). Nothing in
-      `ROADMAP.md` should be described in `README.md` as already implemented until it is
-      merged and validated -- this is the rule that prevents repeating B5.
+- [ ] **Phase 4 -- Hardening and roadmap items.** See `ROADMAP.md` for the prioritized, explicitly scoped list (tests, `/cache/clear`, persistence, logging, etc.). Nothing in `ROADMAP.md` should be described in `README.md` as already implemented until it is merged and validated -- this is the rule that prevents repeating B5.
+- [ ] **Future -- Scope expansion.** Items in `ROADMAP.md` under "Future" are explicitly not prioritized; they are backlog only.
 
 ## Lessons learned (do NOT repeat)
 
@@ -177,3 +174,4 @@
     evidence). Apply the check to `git diff` output, not to the whole file.
 13. `python -m py_compile` with no file arguments only prints a usage message. It does not
     compile a directory by default -- always pass the explicit file list.
+14. **PowerShell's `$ErrorActionPreference = "Stop"` can escalate benign native command warnings into terminating errors.** On Windows repos with `core.autocrlf` enabled, `git diff` routinely writes "LF will be replaced by CRLF" warnings to stderr. If that stderr is captured via `2>&1` while `$ErrorActionPreference` is "Stop", PowerShell crashes the script before running real logic. Real failures should be detected via `$LASTEXITCODE`, not by escalating stderr to exceptions. (Caught during `scan-markdown.ps1` debugging -- the hook crashed on every `.md` edit due to a Git autocrlf warning, not a real bug.)
