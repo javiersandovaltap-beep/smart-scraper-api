@@ -34,7 +34,8 @@ Thumbs.db
 .coverage
 htmlcov/
 
-# Claude Code session state
-.claude/
+# Ignore local Claude Code state, but version subagents and base settings
+.claude/settings.local.json
+.claude/apply-*.ps1
 # One-off apply scripts
 apply-*.ps1
