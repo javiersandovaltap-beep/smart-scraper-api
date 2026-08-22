@@ -66,6 +66,12 @@
 ### In Phase 4 commit (P4-1)
 - Added unit tests for `quotes_scraper.py` and `price_scraper.py` with happy path, network error, and parse error scenarios. Tests use mocked HTML fixtures and do not make real network calls. `pytest` runs with 0 failures.
 
+### In Phase 4 commit (P4-2)
+- Added `POST /cache/clear` endpoint that calls `cache.clear()` and returns `{"cleared": true}`. Endpoint is tagged under "Cache" in OpenAPI docs.
+
+### In Phase 4 commit (P4-3)
+- Added structured JSON logging per request using `structlog`. Each request logs a single JSON line with fields: `request_id`, `method`, `path`, `status`, `duration_ms`. Logs are ISO-timestamped and parseable.
+
 ## Bugs known -- status
 
 ### B1 -- Mojibake in `/scrape/quotes` output -- RESOLVED
