@@ -94,5 +94,11 @@ async def scrape_price(url: str = Query(..., description="URL del producto a scr
     return APIResponse(success=True, count=1, data=[data])
 
 
+@app.post("/cache/clear", tags=["Cache"])
+async def clear_cache():
+    cache.clear()
+    return {"cleared": True}
+
+
 if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
