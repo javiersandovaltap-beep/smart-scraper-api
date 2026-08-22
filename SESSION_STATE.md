@@ -72,6 +72,9 @@
 ### In Phase 4 commit (P4-3)
 - Added structured JSON logging per request using `structlog`. Each request logs a single JSON line with fields: `request_id`, `method`, `path`, `status`, `duration_ms`. Logs are ISO-timestamped and parseable.
 
+### In Phase 4 commit (P4-4)
+- Added per-IP rate limiting using `slowapi` (100 req/min to `/scrape/*` endpoints, `/health` exempt). Returns HTTP 429 with JSON body when limit exceeded. In-memory storage (Redis is a separate future item, P4-6).
+
 ## Bugs known -- status
 
 ### B1 -- Mojibake in `/scrape/quotes` output -- RESOLVED
