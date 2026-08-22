@@ -8,7 +8,7 @@ This document tracks planned improvements to the Smart Scraper API beyond the st
 
 | ID | Item | Rationale | Acceptance criteria | Status |
 |----|------|-----------|---------------------|--------|
-| P4-1 | Add unit tests for scrapers (quotes, prices) | Current validation is manual (3-layer). Automated tests prevent regression on parser changes. | `pytest` runs with 0 failures; scrapers covered for happy path + network error + parse error cases. | planned |
+| P4-1 | Add unit tests for scrapers (quotes, prices) | Current validation is manual (3-layer). Automated tests prevent regression on parser changes. | `pytest` runs with 0 failures; scrapers covered for happy path + network error + parse error cases. | done |
 | P4-2 | Add `/cache/clear` endpoint (POST) | `TTLCache.clear()` exists in code but cannot be invoked via HTTP (B8 in SESSION_STATE.md). | `POST /cache/clear` returns `{"cleared": true}`; subsequent requests to `/scrape/*` hit the source, not cache. | planned |
 | P4-3 | Structured logging (JSON, per-request) | Current logs are ad-hoc. Structured logs enable debugging in production and log aggregation. | All requests log request_id, method, path, status, duration; logs are JSON-parseable. | planned |
 | P4-4 | Rate limiting per client IP | Prevent abuse of the scraping API (excessive requests, DoS). | Configurable rate limit (e.g., 100 req/min/IP); 429 response when exceeded. | planned |

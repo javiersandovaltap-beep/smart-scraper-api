@@ -63,6 +63,9 @@
 - `SESSION_STATE.md`: rewritten in ASCII-only content after a prior automated edit
   corrupted UTF-8 encoding in this file (see B9).
 
+### In Phase 4 commit (P4-1)
+- Added unit tests for `quotes_scraper.py` and `price_scraper.py` with happy path, network error, and parse error scenarios. Tests use mocked HTML fixtures and do not make real network calls. `pytest` runs with 0 failures.
+
 ## Bugs known -- status
 
 ### B1 -- Mojibake in `/scrape/quotes` output -- RESOLVED
