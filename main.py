@@ -1,5 +1,5 @@
 import uvicorn
-from fastapi import FastAPI, Query, HTTPException
+from fastapi import FastAPI, Query, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from scrapers.quotes_scraper import QuotesScraper
@@ -7,6 +7,22 @@ from scrapers.price_scraper import PriceScraper
 from models import APIResponse
 from cache import cache
 from datetime import datetime
+import structlog
+import uuid
+import time
+
+# Configure structlog to output JSON
+structlog.configure(
+    processors=[
+        structlog.processors.TimeStamper(fmt="iso"),
+        structlog.processors.JSONRenderer()
+    ],
+    wrapper_class=structlog.BoundLogger,
+    logger_factory=structlog.PrintLoggerFactory(),
+    cache_logger_on_first_use=False,
+)
+
+logger = structlog.get_logger()
 
 
 class Utf8CharsetMiddleware(BaseHTTPMiddleware):
@@ -25,6 +41,33 @@ class Utf8CharsetMiddleware(BaseHTTPMiddleware):
         return response
 
 
+class LoggingMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        # Generate or retrieve request ID
+        request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+        start_time = time.time()
+
+        # Process request
+        response = await call_next(request)
+
+        # Calculate duration
+        duration_ms = int((time.time() - start_time) * 1000)
+
+        # Log request details
+        logger.info(
+            "request_completed",
+            request_id=request_id,
+            method=request.method,
+            path=request.url.path,
+            status=response.status_code,
+            duration_ms=duration_ms
+        )
+
+        # Add request ID to response headers for tracing
+        response.headers["X-Request-ID"] = request_id
+        return response
+
+
 app = FastAPI(
     title="Smart Scraper API",
     description="API REST para extracción de datos web en tiempo real.",
@@ -38,6 +81,7 @@ app.add_middleware(
     allow_headers=["*"]
 )
 app.add_middleware(Utf8CharsetMiddleware)
+app.add_middleware(LoggingMiddleware)
 
 
 @app.get("/", tags=["Info"])
