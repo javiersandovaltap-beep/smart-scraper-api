@@ -12,7 +12,7 @@ This document tracks planned improvements to the Smart Scraper API beyond the st
 | P4-2 | Add `/cache/clear` endpoint (POST) | `TTLCache.clear()` exists in code but cannot be invoked via HTTP (B8 in SESSION_STATE.md). | `POST /cache/clear` returns `{"cleared": true}`; subsequent requests to `/scrape/*` hit the source, not cache. | done |
 | P4-3 | Structured logging (JSON, per-request) | Current logs are ad-hoc. Structured logs enable debugging in production and log aggregation. | All requests log request_id, method, path, status, duration; logs are JSON-parseable. | done |
 | P4-4 | Rate limiting per client IP | Prevent abuse of the scraping API (excessive requests, DoS). | Configurable rate limit (e.g., 100 req/min/IP); 429 response when exceeded. | done |
-| P4-5 | Dockerfile + docker-compose for local dev | Simplify onboarding and ensure consistent runtime (Playwright deps, Python version). | `docker-compose up` runs the API with Playwright browsers installed; health endpoint responds. | planned |
+| P4-5 | Dockerfile + docker-compose for local dev | Simplify onboarding and ensure consistent runtime (Playwright deps, Python version). | `docker-compose up` runs the API with Playwright browsers installed; health endpoint responds. | done |
 | P4-6 | Persist cache to Redis (optional, behind feature flag) | In-memory cache does not survive restarts and does not scale across workers. | With `REDIS_URL` set, cache uses Redis; without it, falls back to in-memory TTLCache. | planned |
 
 ---

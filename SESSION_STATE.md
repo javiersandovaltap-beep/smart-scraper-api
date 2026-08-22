@@ -2,8 +2,8 @@
 
 > Single source of truth for project state. Any new AI coding session MUST read this file first.
 
-**Last updated:** 2026-08-18
-**Phase:** Baseline stabilization -- COMPLETE and tagged. Next: Phase 4 (hardening), tracked in `ROADMAP.md`.
+**Last updated:** 2026-08-22
+**Phase:** Baseline stabilization -- COMPLETE and tagged. Phase 4 (hardening) in progress: P4-1 through P4-5 done and validated, P4-6 open. See `ROADMAP.md`.
 
 ---
 
@@ -26,6 +26,7 @@
 | GET    | `/health`                     | working     | `{"status":"healthy","timestamp":"..."}`           |
 | GET    | `/scrape/quotes?pages=N`      | working     | `1 <= N <= 5`, scrapes quotes.toscrape.com          |
 | GET    | `/scrape/prices?url=...`      | working     | Basic URL validation; `price` may be null           |
+| POST   | `/cache/clear`                | working     | Clears the in-memory TTL cache; returns `{"cleared": true}` |
 
 ## Fixes applied (baseline history)
 
@@ -75,6 +76,12 @@
 ### In Phase 4 commit (P4-4)
 - Added per-IP rate limiting using `slowapi` (100 req/min to `/scrape/*` endpoints, `/health` exempt). Returns HTTP 429 with JSON body when limit exceeded. In-memory storage (Redis is a separate future item, P4-6).
 
+### In Phase 4 commit (P4-5)
+- Added `Dockerfile` and `docker-compose.yml`. Base image `python:3.14-slim`; Playwright browsers installed via `playwright install --with-deps chromium`. `docker compose build` completes cleanly (0 errors, ~287s including Chromium download).
+- Added `.dockerignore` excluding `venv/`, `__pycache__`, `*.pyc`, `.git`, `.claude`, `.env`/`.env.*`/`secrets/`, `server.pid`/`*.pid`, `*.log`, `.pytest_cache/`, and editor/OS artifacts.
+- Validated inside the running container (`docker compose up`): `/health`, `/scrape/quotes?pages=1` (confirms Playwright/Chromium actually launches inside the container, not just installs), `POST /cache/clear`, and structured JSON logging all behave identically to the non-Docker run.
+- Validated per-IP rate limiting (P4-4) survives containerization: 110 requests to `/scrape/quotes?pages=1` returned 100x `200` and 10x `429`, matching the documented 100 req/min limit.
+
 ## Bugs known -- status
 
 ### B1 -- Mojibake in `/scrape/quotes` output -- RESOLVED
@@ -109,9 +116,9 @@
 ### B7 -- No `.gitignore` -- RESOLVED
 - Added, covering local agent session state and one-off scripts.
 
-### B8 -- No `/cache/clear` endpoint -- OPEN
-- `TTLCache.clear()` exists in code but cannot be invoked via HTTP. Candidate for
-  `ROADMAP.md`.
+### B8 -- No `/cache/clear` endpoint -- RESOLVED
+- **Fixed:** implemented in P4-2 (`POST /cache/clear`). This entry and the Endpoints
+  table above had gone stale after that commit shipped -- corrected here.
 
 ### B9 -- `SESSION_STATE.md` UTF-8 corruption -- RESOLVED
 - **Root cause:** an automated edit corrupted UTF-8 encoding while editing this file.
@@ -148,7 +155,7 @@
 - [x] **Phase 2 -- Workflow discipline formalized in `CLAUDE.md`/`AGENTS.md`**
 - [x] **Phase 3 -- Stabilization** (dead code, dependency cleanup, User-Agent fix, cleanup hardening, README alignment -- all committed individually)
 - [x] **Baseline tagged as stable release** (`v1.0-baseline`)
-- [ ] **Phase 4 -- Hardening and roadmap items.** See `ROADMAP.md` for the prioritized, explicitly scoped list (tests, `/cache/clear`, persistence, logging, etc.). Nothing in `ROADMAP.md` should be described in `README.md` as already implemented until it is merged and validated -- this is the rule that prevents repeating B5.
+- [x] **Phase 4 -- Hardening and roadmap items.** P4-1 (tests), P4-2 (`/cache/clear`), P4-3 (structured logging), P4-4 (rate limiting), and P4-5 (Docker) are done and validated. P4-6 remains open. See `ROADMAP.md` for the full scoped list. Nothing in `ROADMAP.md` should be described in `README.md` as already implemented until it is merged and validated -- this is the rule that prevents repeating B5.
 - [ ] **Future -- Scope expansion.** Items in `ROADMAP.md` under "Future" are explicitly not prioritized; they are backlog only.
 
 ## Lessons learned (do NOT repeat)
@@ -187,3 +194,4 @@
 13. `python -m py_compile` with no file arguments only prints a usage message. It does not
     compile a directory by default -- always pass the explicit file list.
 14. **PowerShell's `$ErrorActionPreference = "Stop"` can escalate benign native command warnings into terminating errors.** On Windows repos with `core.autocrlf` enabled, `git diff` routinely writes "LF will be replaced by CRLF" warnings to stderr. If that stderr is captured via `2>&1` while `$ErrorActionPreference` is "Stop", PowerShell crashes the script before running real logic. Real failures should be detected via `$LASTEXITCODE`, not by escalating stderr to exceptions. (Caught during `scan-markdown.ps1` debugging -- the hook crashed on every `.md` edit due to a Git autocrlf warning, not a real bug.)
+15. Closing a roadmap item in commits does not guarantee every reference to it elsewhere in this file gets updated -- the Endpoints table and B8 stayed stale after P4-2 shipped `/cache/clear`. When closing an item, grep this file for every place that feature is mentioned, not just the commit-history section.
