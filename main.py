@@ -10,6 +10,9 @@ from datetime import datetime
 import structlog
 import uuid
 import time
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 # Configure structlog to output JSON
 structlog.configure(
@@ -74,6 +77,11 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# Rate limiting
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -100,7 +108,8 @@ async def health():
 
 
 @app.get("/scrape/quotes", response_model=APIResponse, tags=["Scrapers"])
-async def scrape_quotes(pages: int = Query(default=1, ge=1, le=5, description="Páginas a scrapear")):
+@limiter.limit("100/minute")
+async def scrape_quotes(request: Request, pages: int = Query(default=1, ge=1, le=5, description="Páginas a scrapear")):
     cache_key = f"quotes_{pages}"
     cached = cache.get(cache_key)
     if cached:
@@ -118,7 +127,8 @@ async def scrape_quotes(pages: int = Query(default=1, ge=1, le=5, description="P
 
 
 @app.get("/scrape/prices", response_model=APIResponse, tags=["Scrapers"])
-async def scrape_price(url: str = Query(..., description="URL del producto a scrapear")):
+@limiter.limit("100/minute")
+async def scrape_price(request: Request, url: str = Query(..., description="URL del producto a scrapear")):
     # Input validation
     if not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="URL must start with http:// or https://")
