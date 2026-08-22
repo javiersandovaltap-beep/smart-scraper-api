@@ -1,0 +1,21 @@
+venv/
+__pycache__
+*.pyc
+.git
+.claude
+
+# Secrets — nunca deben entrar al build context
+.env
+.env.*
+secrets/
+
+# Runtime / artefactos locales
+server.pid
+*.pid
+*.log
+.pytest_cache/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
