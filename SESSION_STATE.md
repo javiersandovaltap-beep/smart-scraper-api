@@ -2,8 +2,8 @@
 
 > Single source of truth for project state. Any new AI coding session MUST read this file first.
 
-**Last updated:** 2026-08-22
-**Phase:** Baseline stabilization -- COMPLETE and tagged. Phase 4 (hardening) in progress: P4-1 through P4-5 done and validated, P4-6 open. See `ROADMAP.md`.
+**Last updated:** 2026-09-02
+**Phase:** Baseline stabilization -- COMPLETE and tagged. Phase 4 (hardening) -- COMPLETE: P4-1 through P4-6 done and validated. See `ROADMAP.md`.
 
 ---
 
@@ -114,6 +114,33 @@
   boot), then wire main.py's endpoints to use the injected backend instead of the direct
   `cache` import.
 
+### In Phase 4 commit (P4-6, completed)
+- Wired the cache backend abstraction into `main.py`: added `cache_backends/factory.py` with
+  `get_cache_backend()` (REDIS_URL present -> RedisCacheBackend, absent -> TTLCacheBackend)
+  and `verify_backend()` (PING check for Redis, no-op for TTLCache). Backend is instantiated
+  once at startup via FastAPI's `lifespan` context manager and stored in `app.state.cache`.
+  All three endpoints (`/scrape/quotes`, `/scrape/prices`, `POST /cache/clear`) now use
+  `request.app.state.cache` with `await`, instead of importing the root `cache.py` singleton
+  directly. Root `cache.py` is no longer imported anywhere but was intentionally left in place
+  (not deleted -- that's a separate future decision, not part of P4-6 scope).
+- Fail-hard behavior validated with real evidence across 3 scenarios:
+  (1) REDIS_URL unset -> TTLCache fallback, all endpoints behave identically to pre-P4-6.
+  (2) REDIS_URL set + Redis reachable -> RedisCacheBackend selected and PING-verified at
+      startup, confirmed both via structured logs and independently via `redis-cli KEYS
+      "scraper:*"` after hitting `/scrape/quotes`.
+  (3) REDIS_URL set + Redis unreachable (container stopped) -> app raises
+      `redis.exceptions.ConnectionError` during the `lifespan` startup check and exits
+      without reaching `Application startup complete` -- confirmed the app never binds to the
+      port in this state (no silent degraded startup).
+- Added unit test coverage: `tests/test_ttl_cache_backend.py`, `tests/test_redis_cache_backend.py`,
+  `tests/test_cache_factory.py` (23 total tests across the full suite, 0 failures). Redis tests
+  mock `redis.asyncio` entirely (patched at `cache_backends.redis_backend.redis.from_url`) --
+  no live Redis server or `fakeredis` dependency required for the test suite to run,
+  consistent with existing scraper test conventions (mocked Playwright pages).
+- P4-6 is now fully complete: cache persistence is optional (feature-flagged via `REDIS_URL`),
+  falls back safely to the existing in-memory TTLCache, and fails loudly (not silently) if
+  Redis is explicitly configured but unreachable at startup.
+
 ## Bugs known -- status
 
 ### B1 -- Mojibake in `/scrape/quotes` output -- RESOLVED
@@ -187,7 +214,7 @@
 - [x] **Phase 2 -- Workflow discipline formalized in `CLAUDE.md`/`AGENTS.md`**
 - [x] **Phase 3 -- Stabilization** (dead code, dependency cleanup, User-Agent fix, cleanup hardening, README alignment -- all committed individually)
 - [x] **Baseline tagged as stable release** (`v1.0-baseline`)
-- [x] **Phase 4 -- Hardening and roadmap items.** P4-1 (tests), P4-2 (`/cache/clear`), P4-3 (structured logging), P4-4 (rate limiting), and P4-5 (Docker) are done and validated. P4-6 remains open. See `ROADMAP.md` for the full scoped list. Nothing in `ROADMAP.md` should be described in `README.md` as already implemented until it is merged and validated -- this is the rule that prevents repeating B5.
+- [x] **Phase 4 -- Hardening and roadmap items.** P4-1 (tests), P4-2 (`/cache/clear`), P4-3 (structured logging), P4-4 (rate limiting), P4-5 (Docker), and P4-6 (Redis cache backend, feature-flagged) are all done and validated. See `ROADMAP.md` for the full scoped list. Nothing in `ROADMAP.md` should be described in `README.md` as already implemented until it is merged and validated -- this is the rule that prevents repeating B5.
 - [ ] **Future -- Scope expansion.** Items in `ROADMAP.md` under "Future" are explicitly not prioritized; they are backlog only.
 
 ## Lessons learned (do NOT repeat)
@@ -227,3 +254,11 @@
     compile a directory by default -- always pass the explicit file list.
 14. **PowerShell's `$ErrorActionPreference = "Stop"` can escalate benign native command warnings into terminating errors.** On Windows repos with `core.autocrlf` enabled, `git diff` routinely writes "LF will be replaced by CRLF" warnings to stderr. If that stderr is captured via `2>&1` while `$ErrorActionPreference` is "Stop", PowerShell crashes the script before running real logic. Real failures should be detected via `$LASTEXITCODE`, not by escalating stderr to exceptions. (Caught during `scan-markdown.ps1` debugging -- the hook crashed on every `.md` edit due to a Git autocrlf warning, not a real bug.)
 15. Closing a roadmap item in commits does not guarantee every reference to it elsewhere in this file gets updated -- the Endpoints table and B8 stayed stale after P4-2 shipped `/cache/clear`. When closing an item, grep this file for every place that feature is mentioned, not just the commit-history section.
+16. **`unittest.mock.AsyncMock` cannot correctly simulate a method that returns an async
+    generator (e.g. `redis.asyncio`'s `scan_iter()`).** Calling an `AsyncMock` returns a
+    coroutine, but `async for` requires an object with `__aiter__`. Fix: assign a plain
+    `Mock(side_effect=<async generator function>)` instead, so the call is synchronous and
+    returns the async generator directly, while still supporting call-assertion methods like
+    `assert_called_once_with`. (Caught while writing `tests/test_redis_cache_backend.py` --
+    initial `AsyncMock` usage raised `TypeError: 'async for' requires an object with __aiter__
+    method, got coroutine`.)

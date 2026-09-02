@@ -11,7 +11,7 @@
 ## Características
 
 - **Scraping en tiempo real** de sitios dinámicos (Playwright) y estáticos (BeautifulSoup4)
-- **Cache con TTL** en memoria, con endpoint dedicado para limpiarla manualmente (`POST /cache/clear`)
+- **Cache con TTL**, en memoria por defecto o en Redis si se configura `REDIS_URL` (feature flag opcional), con endpoint dedicado para limpiarla manualmente (`POST /cache/clear`)
 - **Rate limiting** por IP (100 req/min en endpoints de scraping) para proteger el servicio de abuso
 - **Logging estructurado en JSON** por request (`structlog`), listo para pipelines de observabilidad
 - **Dockerizado**: `docker compose up` levanta la API con todas sus dependencias, incluyendo el runtime de Chromium
@@ -34,7 +34,8 @@
 | `uvicorn` | Servidor ASGI |
 | `structlog` | Logging estructurado en JSON por request |
 | `slowapi` | Rate limiting por IP |
-| `TTLCache` en memoria | Caché simple con expiración por proceso |
+| `TTLCache` en memoria | Caché simple con expiración por proceso (backend por defecto) |
+| `redis` (redis-py) | Backend de caché opcional vía Redis, activado con `REDIS_URL` |
 | `pytest` | Suite de tests unitarios |
 | `Docker` | Empaquetado y ejecución reproducible |
 
@@ -70,7 +71,7 @@ Nota: `uvicorn` no está en PATH en algunos entornos. Si el comando `uvicorn` di
 | GET    | `/health` | Estado del servicio |
 | GET    | `/scrape/quotes?pages=N` | Citas de ejemplo de quotes.toscrape.com (1 ≤ N ≤ 5) |
 | GET    | `/scrape/prices?url=...` | Extracción de título y precio desde cualquier URL |
-| POST   | `/cache/clear` | Limpia la caché en memoria manualmente |
+| POST   | `/cache/clear` | Limpia la caché activa (memoria o Redis) manualmente |
 
 Los endpoints `/scrape/*` están limitados a 100 solicitudes por minuto por IP; al superarse el límite responden `429`.
 
@@ -96,12 +97,17 @@ smart_scraper_api/
 │   ├── base_scraper.py  # Clase base con Playwright
 │   ├── quotes_scraper.py
 │   └── price_scraper.py
+├── cache_backends/       # Abstraccion de backends de cache (TTL en memoria / Redis)
+│   ├── base.py            # Interfaz CacheBackend
+│   ├── ttl_backend.py     # Backend en memoria (fallback por defecto)
+│   ├── redis_backend.py   # Backend Redis (activado con REDIS_URL)
+│   └── factory.py         # Seleccion de backend + verificacion de arranque
 ├── tests/                # Suite de pytest
 ├── models.py             # Esquemas Pydantic
-├── cache.py              # Caché en memoria con TTL
+├── cache.py              # Legacy: cache en memoria original (ya no se usa en main.py)
 ├── requirements.txt
 ├── Dockerfile
-├── docker-compose.yml
+├── docker-compose.yml    # Incluye los servicios 'web' y 'redis'
 ├── .dockerignore
 ├── AGENTS.md              # Reglas operativas para agentes IA
 ├── CLAUDE.md               # Reglas de trabajo para Claude Code
@@ -112,7 +118,11 @@ smart_scraper_api/
 
 ## Notas operativas
 
-- La caché es en memoria por proceso; reiniciar el servidor la limpia (o usar `POST /cache/clear`).
+- El backend de caché se selecciona automáticamente al arrancar: si la variable de entorno `REDIS_URL` está definida (ej. `redis://localhost:6379/0`), se usa Redis; si no, se usa la caché en memoria (`TTLCache`).
+- Si `REDIS_URL` está definida pero Redis no responde al arrancar, la aplicación falla de forma explícita (no arranca) en vez de degradar silenciosamente a memoria.
+- Las claves de caché en Redis usan el prefijo `scraper:` para evitar colisiones si la instancia de Redis se comparte con otro servicio.
+- Con Docker Compose, el servicio `redis` (`redis:7-alpine`) está disponible pero no se activa automáticamente para el servicio `web` -- hay que definir `REDIS_URL=redis://redis:6379/0` explícitamente si se desea usar Redis dentro de los contenedores.
+- La caché en memoria (fallback) es por proceso; reiniciar el servidor la limpia (o usar `POST /cache/clear`, que limpia el backend activo, sea memoria o Redis).
 - El endpoint `/scrape/prices` devuelve `null` para `price` y `currency` cuando la página objetivo no expone selectores de precio que el scraper reconozca.
 - El User-Agent se configuró con un string completo de Chrome en `scrapers/base_scraper.py` para reducir rechazos de sitios anti-bot.
 - TTL de caché para `/scrape/quotes`: 600 segundos (10 minutos).
