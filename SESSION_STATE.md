@@ -82,6 +82,17 @@
 - Validated inside the running container (`docker compose up`): `/health`, `/scrape/quotes?pages=1` (confirms Playwright/Chromium actually launches inside the container, not just installs), `POST /cache/clear`, and structured JSON logging all behave identically to the non-Docker run.
 - Validated per-IP rate limiting (P4-4) survives containerization: 110 requests to `/scrape/quotes?pages=1` returned 100x `200` and 10x `429`, matching the documented 100 req/min limit.
 
+### In Phase 4 commit (P4-6, in progress)
+- Added `cache_backends/` package with async `CacheBackend` interface (`get`, `set`, `clear`)
+  and `TTLCacheBackend` adapter, faithfully wrapping the existing root `cache.py` TTLCache
+  logic (same in-memory dict + TTL expiry semantics), storing native Python objects (not
+  strings). Verified via behavioral script (not just import): __init__ runs correctly,
+  set/get roundtrip with a dict, TTL expiry deletes and returns None, clear() empties store.
+  Root `cache.py` and `main.py` remain untouched -- not yet wired in.
+- Added `redis>=5.0.0` to `requirements.txt` (redis-py, includes `redis.asyncio`).
+- Next: implement `RedisCacheBackend` in `cache_backends/` with JSON serialization
+  (`model_dump(mode="json")` for datetime fields) and `scraper:` key prefixing.
+  
 ## Bugs known -- status
 
 ### B1 -- Mojibake in `/scrape/quotes` output -- RESOLVED
