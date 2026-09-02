@@ -2,10 +2,11 @@ import uvicorn
 from fastapi import FastAPI, Query, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
+from contextlib import asynccontextmanager
 from scrapers.quotes_scraper import QuotesScraper
 from scrapers.price_scraper import PriceScraper
 from models import APIResponse
-from cache import cache
+from cache_backends.factory import get_cache_backend, verify_backend
 from datetime import datetime
 import structlog
 import uuid
@@ -26,6 +27,15 @@ structlog.configure(
 )
 
 logger = structlog.get_logger()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: initialize cache backend and verify connectivity
+    app.state.cache = get_cache_backend()
+    await verify_backend(app.state.cache)
+    yield
+    # Shutdown: nothing to clean up for now
 
 
 class Utf8CharsetMiddleware(BaseHTTPMiddleware):
@@ -74,7 +84,8 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 app = FastAPI(
     title="Smart Scraper API",
     description="API REST para extracción de datos web en tiempo real.",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 # Rate limiting
@@ -111,7 +122,7 @@ async def health():
 @limiter.limit("100/minute")
 async def scrape_quotes(request: Request, pages: int = Query(default=1, ge=1, le=5, description="Páginas a scrapear")):
     cache_key = f"quotes_{pages}"
-    cached = cache.get(cache_key)
+    cached = await request.app.state.cache.get(cache_key)
     if cached:
         return APIResponse(success=True, count=len(cached), data=cached, cached=True)
 
@@ -122,7 +133,7 @@ async def scrape_quotes(request: Request, pages: int = Query(default=1, ge=1, le
         error_msg = str(e) or "unknown error"
         raise HTTPException(status_code=500, detail=f"Failed to scrape quotes: {error_msg}")
     data    = [q.model_dump() for q in quotes]
-    cache.set(cache_key, data, ttl=600)
+    await request.app.state.cache.set(cache_key, data, ttl=600)
     return APIResponse(success=True, count=len(data), data=data)
 
 
@@ -133,7 +144,7 @@ async def scrape_price(request: Request, url: str = Query(..., description="URL 
     if not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="URL must start with http:// or https://")
     cache_key = f"price_{url}"
-    cached = cache.get(cache_key)
+    cached = await request.app.state.cache.get(cache_key)
     if cached:
         return APIResponse(success=True, count=1, data=[cached], cached=True)
 
@@ -144,13 +155,13 @@ async def scrape_price(request: Request, url: str = Query(..., description="URL 
         error_msg = str(e) or "unknown error"
         raise HTTPException(status_code=500, detail=f"Failed to scrape price: {error_msg}")
     data    = result.model_dump()
-    cache.set(cache_key, data, ttl=300)
+    await request.app.state.cache.set(cache_key, data, ttl=300)
     return APIResponse(success=True, count=1, data=[data])
 
 
 @app.post("/cache/clear", tags=["Cache"])
-async def clear_cache():
-    cache.clear()
+async def clear_cache(request: Request):
+    await request.app.state.cache.clear()
     return {"cleared": True}
 
 

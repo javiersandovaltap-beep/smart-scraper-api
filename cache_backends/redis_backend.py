@@ -42,3 +42,7 @@ class RedisCacheBackend(CacheBackend):
         # Use scan_iter to avoid blocking KEYS command
         async for key in self._client.scan_iter(match=f"{self._key_prefix}*"):
             await self._client.delete(key)
+
+    async def ping(self) -> None:
+        """Verify connectivity to the Redis server. Raises if unreachable."""
+        await self._client.ping()
