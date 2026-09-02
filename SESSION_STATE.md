@@ -93,6 +93,27 @@
 - Next: implement `RedisCacheBackend` in `cache_backends/` with JSON serialization
   (`model_dump(mode="json")` for datetime fields) and `scraper:` key prefixing.
   
+
+### In Phase 4 commit (P4-6, in progress, continued)
+- Added `RedisCacheBackend` in `cache_backends/redis_backend.py`, implementing `CacheBackend`
+  via `redis.asyncio`. Applies a `scraper:` key prefix on all reads/writes/clears (prevents
+  collisions if Redis is ever shared with another service). Serializes values to JSON with a
+  datetime-to-ISO fallback (callers pass raw dicts, some containing `datetime` fields, without
+  needing to pre-convert them). Uses Redis-native `EX` for TTL (no manual expiry logic).
+  `clear()` uses `SCAN` + `DEL` scoped to the `scraper:` prefix -- never `FLUSHALL`/`FLUSHDB`.
+- Added `redis` service (`redis:7-alpine`) to `docker-compose.yml`, with a named volume
+  (`redis_data`) for persistence. Not yet wired to the `web` service (no `depends_on`, `web`
+  does not read `REDIS_URL` yet).
+- Verified `RedisCacheBackend` against a live Redis container (not just imports): set/get
+  roundtrip with a native dict, TTL expiry via native Redis `EX`, and `clear()` scoped
+  correctly -- confirmed independently via `redis-cli KEYS "scraper:*"` returning empty after
+  `clear()`. `redis>=5.0.0` (installed: 8.1.0) confirmed present in the local venv.
+- Root `cache.py` and `main.py` remain untouched -- not yet wired in.
+- Next: implement backend factory (`REDIS_URL` env var present -> Redis; absent -> TTLCache)
+  with a startup `PING` check (fail-hard if `REDIS_URL` is set but Redis is unreachable at
+  boot), then wire main.py's endpoints to use the injected backend instead of the direct
+  `cache` import.
+
 ## Bugs known -- status
 
 ### B1 -- Mojibake in `/scrape/quotes` output -- RESOLVED
