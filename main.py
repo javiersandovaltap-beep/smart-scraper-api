@@ -84,7 +84,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 app = FastAPI(
     title="Smart Scraper API",
     description="API REST para extracción de datos web en tiempo real.",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan
 )
 
@@ -107,7 +107,7 @@ app.add_middleware(LoggingMiddleware)
 async def root():
     return {
         "name": "Smart Scraper API",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "docs": "/docs",
         "endpoints": ["/scrape/quotes", "/scrape/prices", "/health"]
     }
